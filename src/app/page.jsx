@@ -22,6 +22,7 @@ export default function LiveConsolePage() {
   const [resettingOrders, setResettingOrders] = useState(false);
 
   const saveTimerRef = useRef(null);
+  const liveSyncTimerRef = useRef(null);
 
   const refreshOrders = useCallback(async () => {
     try {
@@ -101,7 +102,18 @@ export default function LiveConsolePage() {
     }
 
     if (isCallActive) {
-      sendLiveSettings(next);
+      const isContinuous =
+        "speed" in updates || "customInstructions" in updates;
+      if (liveSyncTimerRef.current) clearTimeout(liveSyncTimerRef.current);
+
+      if (isContinuous) {
+        // Debounce slider dragging / typing so transcript gets one clean marker
+        liveSyncTimerRef.current = setTimeout(() => {
+          sendLiveSettings(next);
+        }, 350);
+      } else {
+        sendLiveSettings(next);
+      }
     }
 
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);

@@ -66,6 +66,9 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
   const playbackAudioRef = useRef(null);
   const statusRef = useRef("idle");
   const speechFramesRef = useRef(0);
+  const speakingStartedAtRef = useRef(0);
+  const callAttemptRef = useRef(0);
+  const endTimeoutRef = useRef(null);
   const onOrderUpdatedRef = useRef(onOrderUpdated);
   const onCallCompletedRef = useRef(onCallCompleted);
 
@@ -105,6 +108,11 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
   }, []);
 
   const cleanup = useCallback(() => {
+    callAttemptRef.current += 1;
+    if (endTimeoutRef.current) {
+      clearTimeout(endTimeoutRef.current);
+      endTimeoutRef.current = null;
+    }
     stopPlayback();
     stopMicrophone();
     if (wsRef.current) {
@@ -128,6 +136,8 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
       stopPlayback();
       const audio = new Audio(`data:${mimeType};base64,${audioBase64}`);
       playbackAudioRef.current = audio;
+      speakingStartedAtRef.current = Date.now();
+      speechFramesRef.current = 0;
 
       audio.onended = () => {
         if (playbackAudioRef.current === audio) {
@@ -188,10 +198,14 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
         const input = event.inputBuffer.getChannelData(0);
         const rms = computeRmsEnergy(input);
 
-        if (statusRef.current === "speaking") {
-          if (rms > 0.045) {
+        // Ignore light background noise and speaker echo:
+        // - wait 700ms after playback begins (startup echo guard)
+        // - require sustained loud speech (rms > 0.095 for 4 consecutive frames)
+        const msSinceSpeaking = Date.now() - speakingStartedAtRef.current;
+        if (statusRef.current === "speaking" && msSinceSpeaking > 700) {
+          if (rms > 0.095) {
             speechFramesRef.current += 1;
-            if (speechFramesRef.current >= 2) {
+            if (speechFramesRef.current >= 4) {
               speechFramesRef.current = 0;
               stopPlayback();
               ws.send(JSON.stringify({ type: "barge_in" }));
@@ -224,6 +238,7 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
   const startCall = useCallback(
     async (initialSettings) => {
       cleanup();
+      const attemptId = callAttemptRef.current;
       setError(null);
       setTranscript([]);
       setPartialText("");
@@ -233,6 +248,12 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
       setStatus("connecting");
 
       await startMicrophone();
+
+      // Guard against ghost call if user clicked End Call while granting mic permission
+      if (callAttemptRef.current !== attemptId) {
+        stopMicrophone();
+        return;
+      }
 
       try {
         const ws = new WebSocket(WS_URL);
@@ -288,12 +309,18 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
                 setHandoff(msg.handoff);
                 break;
               case "call.completed":
+                if (endTimeoutRef.current) {
+                  clearTimeout(endTimeoutRef.current);
+                  endTimeoutRef.current = null;
+                }
                 setStatus("ended");
                 stopMicrophone();
                 if (msg.record) {
                   setCompletedRecord(msg.record);
                   onCallCompletedRef.current?.(msg.record);
                 }
+                break;
+              case "settings.applied":
                 break;
               case "error":
                 setError(msg.message || "A voice provider error occurred.");
@@ -332,11 +359,18 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
   );
 
   const endCall = useCallback(() => {
+    callAttemptRef.current += 1;
     stopPlayback();
     stopMicrophone();
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: "call.end" }));
       setStatus("thinking");
+      if (endTimeoutRef.current) clearTimeout(endTimeoutRef.current);
+      endTimeoutRef.current = setTimeout(() => {
+        if (statusRef.current === "thinking") {
+          setStatus("ended");
+        }
+      }, 12000);
     } else {
       setStatus("ended");
     }
