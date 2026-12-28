@@ -37,6 +37,7 @@ export default function LiveConsolePage() {
 
   const {
     status,
+    thinkingStage,
     callId,
     transcript,
     partialText,
@@ -185,6 +186,7 @@ export default function LiveConsolePage() {
           <section className="space-y-4 lg:col-span-7 xl:col-span-8">
             <CallControls
               status={status}
+              thinkingStage={thinkingStage}
               callId={callId}
               micActive={micActive}
               isCallActive={isCallActive}

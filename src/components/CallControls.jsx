@@ -51,6 +51,7 @@ const STATUS_CONFIG = {
 
 export function CallControls({
   status,
+  thinkingStage,
   callId,
   micActive,
   isCallActive,
@@ -120,7 +121,11 @@ export function CallControls({
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs text-stone-500">{cfg.description}</p>
+            <p className="mt-1 text-xs text-stone-500">
+              {status === "thinking" && thinkingStage
+                ? thinkingStage
+                : cfg.description}
+            </p>
           </div>
         </div>
 

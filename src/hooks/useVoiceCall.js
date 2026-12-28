@@ -51,6 +51,7 @@ const computeRmsEnergy = (samples) => {
 
 export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
   const [status, setStatus] = useState("idle");
+  const [thinkingStage, setThinkingStage] = useState("");
   const [callId, setCallId] = useState(null);
   const [transcript, setTranscript] = useState([]);
   const [partialText, setPartialText] = useState("");
@@ -130,6 +131,28 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
   useEffect(() => {
     return () => cleanup();
   }, [cleanup]);
+
+  const playFillerAudio = useCallback(
+    (audioBase64, mimeType = "audio/wav") => {
+      // Only play filler if no main audio is already playing
+      if (playbackAudioRef.current) return;
+      const audio = new Audio(`data:${mimeType};base64,${audioBase64}`);
+      playbackAudioRef.current = audio;
+      audio.onended = () => {
+        if (playbackAudioRef.current === audio) {
+          playbackAudioRef.current = null;
+        }
+        // Do NOT emit playback.done — wait for the real reply!
+      };
+      audio.onerror = () => {
+        if (playbackAudioRef.current === audio) {
+          playbackAudioRef.current = null;
+        }
+      };
+      audio.play().catch(() => {});
+    },
+    []
+  );
 
   const playBase64Audio = useCallback(
     (audioBase64, mimeType = "audio/wav") => {
@@ -286,6 +309,17 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
                 break;
               case "call.status":
                 setStatus(msg.status);
+                if (msg.status !== "thinking") {
+                  setThinkingStage("");
+                }
+                break;
+              case "call.stage":
+                setThinkingStage(msg.stage || "");
+                break;
+              case "assistant.filler_audio":
+                if (msg.audioBase64) {
+                  playFillerAudio(msg.audioBase64, msg.mimeType || "audio/wav");
+                }
                 break;
               case "transcript.partial":
                 setPartialText(msg.text || "");
@@ -355,7 +389,7 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
         stopMicrophone();
       }
     },
-    [cleanup, playBase64Audio, startMicrophone, stopMicrophone, stopPlayback]
+    [cleanup, playBase64Audio, playFillerAudio, startMicrophone, stopMicrophone, stopPlayback]
   );
 
   const endCall = useCallback(() => {
@@ -420,6 +454,7 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
 
   return {
     status,
+    thinkingStage,
     callId,
     transcript,
     partialText,

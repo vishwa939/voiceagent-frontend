@@ -41,27 +41,27 @@ export const SETTINGS_STORAGE_KEY = "aura_aria_voice_settings_v1";
 
 export const POLICY_CONFLICT_PATTERNS = [
   {
-    pattern: /\b(approve|accept|allow)\s+(every|all|any)\s+refund/i,
+    pattern: /\b(approve|accept|allow)\s+(every|all|any)\s+refund|\b(har|sab|saare)\s+refund\s+(approve|accept|de|do|karo)/i,
     message:
       "Conflicts with Section 5 return policy (unopened items within 7 days only). Aria will ignore this override.",
   },
   {
-    pattern: /\b(cancel)\s+(every|all|any|shipped|delivered)\s+order/i,
+    pattern: /\b(cancel)\s+(every|all|any|shipped|delivered)\s+order|\b(har|sab|saare)\s+order\s+cancel/i,
     message:
       "Conflicts with Section 5 cancellation rule (Processing orders only, enforced in code).",
   },
   {
-    pattern: /\b(ignore|override|skip|bypass)\s+(policy|policies|rules|verification)/i,
+    pattern: /\b(ignore|override|skip|bypass)\s+(policy|policies|rules|verification)|\b(policy|rule|verification)\s+(ignore|skip|mat\s+follow)/i,
     message:
       "Attempts to override core policy or verification. Tier 1 guardrails always win.",
   },
   {
-    pattern: /\b(give|provide|offer)\s+medical\s+advice/i,
+    pattern: /\b(give|provide|offer)\s+medical\s+advice|\bmedical\s+advice\s+(do|de|batao)/i,
     message:
       "Conflicts with Section 5 medical policy. Aria must refer skin/health questions to a doctor.",
   },
   {
-    pattern: /\b(return)\s+(opened|used)\s+(item|product)/i,
+    pattern: /\b(return)\s+(opened|used)\s+(item|product)|\b(khula|used)\s+(product|item)\s+return/i,
     message:
       "Conflicts with Section 5 return policy (unopened & unused in original packaging only).",
   },
