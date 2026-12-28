@@ -1,21 +1,21 @@
 export const DEFAULT_VOICES = [
   {
-    id: "anushka",
-    label: "Anushka (Warm Female)",
+    id: "priya",
+    label: "Priya (Warm Female)",
     gender: "female",
     description: "Clear, friendly Indian voice suited for customer care.",
     defaultLanguage: "en-IN",
   },
   {
-    id: "manisha",
-    label: "Manisha (Calm Female)",
+    id: "neha",
+    label: "Neha (Calm Female)",
     gender: "female",
     description: "Soft, empathetic voice great for escalations and returns.",
     defaultLanguage: "hi-IN",
   },
   {
-    id: "abhilash",
-    label: "Abhilash (Formal Male)",
+    id: "rohan",
+    label: "Rohan (Formal Male)",
     gender: "male",
     description: "Steady, professional voice for formal support tone.",
     defaultLanguage: "en-IN",
@@ -25,7 +25,7 @@ export const DEFAULT_VOICES = [
 export const DEFAULT_SETTINGS = {
   speed: 1.0,
   tone: "Friendly",
-  voiceId: "anushka",
+  voiceId: "priya",
   language: "Auto-detect",
   replyLength: "Short",
   customInstructions: "",
