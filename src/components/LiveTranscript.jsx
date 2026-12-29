@@ -85,10 +85,12 @@ export function LiveTranscript({
   onSendText,
 }) {
   const [draft, setDraft] = useState("");
-  const endRef = useRef(null);
+  const scrollContainerRef = useRef(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [transcript, partialText]);
 
   const handleSubmit = (e) => {
@@ -110,7 +112,10 @@ export function LiveTranscript({
         </span>
       </div>
 
-      <div className="thin-scroll flex-1 space-y-3 overflow-y-auto px-4 py-4">
+      <div
+        ref={scrollContainerRef}
+        className="thin-scroll flex-1 space-y-3 overflow-y-auto px-4 py-4"
+      >
         {transcript.length === 0 && !partialText && (
           <div className="flex h-full flex-col items-center justify-center text-center text-stone-400">
             <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100">
@@ -215,7 +220,6 @@ export function LiveTranscript({
           </div>
         )}
 
-        <div ref={endRef} />
       </div>
 
       <form

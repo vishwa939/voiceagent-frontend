@@ -340,6 +340,7 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
                 onOrderUpdatedRef.current?.(msg.orderId, msg.status);
                 break;
               case "handoff.created":
+                setThinkingStage("");
                 setHandoff(msg.handoff);
                 break;
               case "call.completed":
@@ -347,6 +348,7 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
                   clearTimeout(endTimeoutRef.current);
                   endTimeoutRef.current = null;
                 }
+                setThinkingStage("");
                 setStatus("ended");
                 stopMicrophone();
                 if (msg.record) {
@@ -402,6 +404,9 @@ export function useVoiceCall({ onOrderUpdated, onCallCompleted } = {}) {
       if (endTimeoutRef.current) clearTimeout(endTimeoutRef.current);
       endTimeoutRef.current = setTimeout(() => {
         if (statusRef.current === "thinking") {
+          if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+            wsRef.current.close();
+          }
           setStatus("ended");
         }
       }, 12000);

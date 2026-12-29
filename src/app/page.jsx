@@ -93,51 +93,62 @@ export default function LiveConsolePage() {
   }, [refreshOrders]);
 
   const handleSettingsChange = (updates) => {
-    const next = { ...settings, ...updates };
-    setSettings(next);
+    setSettings((prev) => {
+      const next = { ...prev, ...updates };
 
-    try {
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore storage quota errors
-    }
-
-    if (isCallActive) {
-      const isContinuous =
-        "speed" in updates || "customInstructions" in updates;
-      if (liveSyncTimerRef.current) clearTimeout(liveSyncTimerRef.current);
-
-      if (isContinuous) {
-        // Debounce slider dragging / typing so transcript gets one clean marker
-        liveSyncTimerRef.current = setTimeout(() => {
-          sendLiveSettings(next);
-        }, 350);
-      } else {
-        sendLiveSettings(next);
-      }
-    }
-
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    setSavingSettings(true);
-    saveTimerRef.current = setTimeout(async () => {
       try {
-        await api.updateSettings({
-          speed: next.speed,
-          tone: next.tone,
-          voiceId: next.voiceId,
-          language: next.language,
-          replyLength: next.replyLength,
-          customInstructions: next.customInstructions,
-        });
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
       } catch {
-        // ignore if backend offline
-      } finally {
-        setSavingSettings(false);
+        // ignore storage quota errors
       }
-    }, 350);
+
+      if (isCallActive) {
+        const isContinuous =
+          "speed" in updates || "customInstructions" in updates;
+        if (liveSyncTimerRef.current) clearTimeout(liveSyncTimerRef.current);
+
+        if (isContinuous) {
+          // Debounce slider dragging / typing so transcript gets one clean marker
+          liveSyncTimerRef.current = setTimeout(() => {
+            sendLiveSettings(next);
+          }, 350);
+        } else {
+          sendLiveSettings(next);
+        }
+      }
+
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      setSavingSettings(true);
+      saveTimerRef.current = setTimeout(async () => {
+        try {
+          await api.updateSettings({
+            speed: next.speed,
+            tone: next.tone,
+            voiceId: next.voiceId,
+            language: next.language,
+            replyLength: next.replyLength,
+            customInstructions: next.customInstructions,
+          });
+        } catch {
+          // ignore if backend offline
+        } finally {
+          setSavingSettings(false);
+        }
+      }, 350);
+
+      return next;
+    });
   };
 
   const handleResetSettings = async () => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    if (liveSyncTimerRef.current) {
+      clearTimeout(liveSyncTimerRef.current);
+      liveSyncTimerRef.current = null;
+    }
     setSavingSettings(true);
     try {
       const reset = await api.resetSettings();
